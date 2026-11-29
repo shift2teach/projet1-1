@@ -307,15 +307,41 @@ function calculate(data){let weight=0,count=0,scored=0,totals=[0,0],reasons=[[],
  });
  return {count,scored,pending,items:devices.map((name,d)=>({name,score:weight?Math.round(100*totals[d]/(4*weight)):null,reasons:reasons[d],eligible:reasons[d].length===0}))};
 }
-function show(name){screen=name;document.body.classList.toggle('welcome-mode',name==='welcome');if(name!=='welcome')$('welcome').classList.remove('welcome-play');['welcome','intro','devices','common','apps','accessories','vision','quiz','results','method'].forEach(id=>$(id).hidden=id!==name);window.scrollTo(0,0);}
+const screenMotion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+function revealScreen(name) {
+  if (!screenMotion.matches) return;
+  const section = $(name);
+  const selectors = {
+    intro: '.hero-copy > *',
+    quiz: '.stephead, .qbody > h2, .qbody > p, fieldset, .aside, .nav',
+    results: '#resultsTitle, .resultsTop > *, #results > .detail, #results .resultcard',
+    method: '.method-body > *',
+  };
+  const targets = section.querySelectorAll(selectors[name] ||
+    ':scope > .common-heading > *, :scope > .common-grid > *, :scope > .product-sheets > *, :scope > :not(.common-heading, .common-grid, .product-sheets)');
+  [...targets].slice(0, 12).forEach((element, index) => {
+    if (element.hidden) return;
+    const heading = element.matches('h1, h2');
+    element.animate([
+      {opacity: heading ? 0 : .22, transform: heading ? 'translateY(14px)' : 'translateY(9px)'},
+      {opacity: 1, transform: 'none'},
+    ], {
+      duration: heading ? 400 : 340,
+      delay: Math.min(index, 6) * 42,
+      easing: 'cubic-bezier(.2,.7,.2,1)',
+      fill: 'backwards',
+    });
+  });
+}
+function show(name){screen=name;document.body.classList.toggle('welcome-mode',name==='welcome');if(name!=='welcome')$('welcome').classList.remove('welcome-play');['welcome','intro','devices','common','apps','accessories','vision','quiz','results','method'].forEach(id=>$(id).hidden=id!==name);window.scrollTo(0,0);if(name!=='welcome'&&name!=='quiz')revealScreen(name);}
 function focusTitle(id){$(id).focus({preventScroll:true});}
-function renderQuestion(){const q=questions[step],a=answers[step];show('quiz');$('stepText').textContent=`${step+1}/${questions.length} — ${q.theme}`;$('answeredText').textContent=`${answers.filter(x=>x.visited).length} / ${questions.length} étapes validées`;$('progress').value=step;$('returnResults').hidden=!answers.every(x=>x.visited);
+function renderQuestion(reveal=true){const q=questions[step],a=answers[step];if(reveal)show('quiz');$('stepText').textContent=`${step+1}/${questions.length} — ${q.theme}`;$('answeredText').textContent=`${answers.filter(x=>x.visited).length} / ${questions.length} étapes validées`;$('progress').value=step;$('returnResults').hidden=!answers.every(x=>x.visited);
  $('questionMount').innerHTML=`<div class="question glass"><div class="qbody"><h2 id="questionTitle" tabindex="-1">${q.title}</h2><p class="muted">${q.explain}</p><fieldset><legend>Un ou plusieurs besoins peuvent être sélectionnés.</legend>${q.options.map((o,j)=>`<div class="option"><label class="choice"><input type="checkbox" data-choice="${j}" ${a.selected.includes(j)?'checked':''}><span><strong>${o.label}</strong><small>${o.desc}</small></span></label>${a.selected.includes(j)?`<label class="hard"><input type="checkbox" data-hard="${j}" ${a.hard.includes(j)?'checked':''}>Exigence indispensable</label>`:''}</div>`).join('')}</fieldset><div class="weight"><label for="weight">Importance de ce thème</label><select id="weight">${[[1,'Utile · ×1'],[2,'Important · ×2'],[3,'Prioritaire · ×3']].map(([v,t])=>`<option value="${v}" ${a.weight===v?'selected':''}>${t}</option>`).join('')}</select></div><label class="precision-label" for="precision">Précision à intégrer au cahier des charges <span class="muted">(facultatif)</span></label><textarea id="precision" maxlength="1500" placeholder="Ex. durée, quantité, logiciel, accessoire ou critère de validation…">${escapeHTML(a.note)}</textarea></div><aside class="aside"><div class="illustration">${icon(q.icon)}</div><span class="scenario-label">En situation</span><h3>${q.scenarioTitle}</h3><p>${q.scenario}</p><div class="scenario-guide"><strong>Pour vous repérer</strong><p>${q.guidance}</p></div></aside></div>`;
- $('next').disabled=!a.selected.length&&!a.note.trim();$('next').textContent=step===questions.length-1?'Établir mon cahier des charges':'Continuer';focusTitle('questionTitle');}
-$('questionMount').addEventListener('change',e=>{const t=e.target,a=answers[step];if(t.matches('[data-choice]')){const j=Number(t.dataset.choice);a.selected=t.checked?[...a.selected,j]:a.selected.filter(x=>x!==j);if(!t.checked)a.hard=a.hard.filter(x=>x!==j);renderQuestion();document.querySelector(`[data-choice="${j}"]`).focus({preventScroll:true});}else if(t.matches('[data-hard]')){const j=Number(t.dataset.hard);a.hard=t.checked?[...a.hard,j]:a.hard.filter(x=>x!==j);}else if(t.id==='weight')a.weight=Number(t.value);});
+ $('next').disabled=!a.selected.length&&!a.note.trim();$('next').textContent=step===questions.length-1?'Établir mon cahier des charges':'Continuer';if(reveal){revealScreen('quiz');focusTitle('questionTitle');}}
+$('questionMount').addEventListener('change',e=>{const t=e.target,a=answers[step];if(t.matches('[data-choice]')){const j=Number(t.dataset.choice);a.selected=t.checked?[...a.selected,j]:a.selected.filter(x=>x!==j);if(!t.checked)a.hard=a.hard.filter(x=>x!==j);renderQuestion(false);document.querySelector(`[data-choice="${j}"]`).focus({preventScroll:true});}else if(t.matches('[data-hard]')){const j=Number(t.dataset.hard);a.hard=t.checked?[...a.hard,j]:a.hard.filter(x=>x!==j);}else if(t.id==='weight')a.weight=Number(t.value);});
 $('questionMount').addEventListener('input',e=>{if(e.target.id==='precision'){answers[step].note=e.target.value;$('next').disabled=!answers[step].selected.length&&!e.target.value.trim();}});
 function advance(skip=false){if(skip){answers[step].selected=[];answers[step].hard=[];answers[step].note='';}answers[step].visited=true;if(step<questions.length-1){step++;renderQuestion();}else renderResults();}
-$('start').onclick=renderQuestion;$('next').onclick=()=>advance();$('skip').onclick=()=>advance(true);$('back').onclick=()=>{if(step){step--;renderQuestion();}else show('intro');};$('returnResults').onclick=renderResults;
+$('start').onclick=()=>renderQuestion();$('next').onclick=()=>advance();$('skip').onclick=()=>advance(true);$('back').onclick=()=>{if(step){step--;renderQuestion();}else show('intro');};$('returnResults').onclick=renderResults;
 /* 3. La synthèse des besoins vient avant le choix du matériel. Les précisions
    saisies sont échappées pour être affichées comme du texte, jamais comme du code. */
 
