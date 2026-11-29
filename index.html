@@ -163,7 +163,14 @@ body.welcome-mode > main { margin:0 auto; max-width:1240px; padding:clamp(14px, 
 #contact{width:100%;max-width:810px;margin-inline:auto}
 #contact > .common-heading{width:100%;max-width:none;margin-inline:0;padding-inline:0}
 .header-actions button{display:inline-flex;align-items:center;gap:.48em}
-.header-actions .menu-symbol{width:1.1em;height:1.1em;flex:none;display:block}
+.header-actions .menu-symbol{width:1.55em;height:1.55em;flex:none;display:block}
+@keyframes menu-symbol-hover{
+  45%{transform:translateY(-2px) scale(1.16)}
+  75%{transform:translateY(0) scale(.98)}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .header-actions button:hover .menu-symbol{animation:menu-symbol-hover 360ms ease-out}
+}
 </style></head><body class="welcome-mode">
 <!-- Symboles fournis dans Archive.zip, intégrés au HTML pour fonctionner hors connexion. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden;pointer-events:none"><defs><symbol id="provided-symbol-0" viewBox="0 0 443.848 344.678"><g>
