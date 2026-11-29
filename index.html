@@ -142,9 +142,6 @@ body.welcome-mode > main { margin:0 auto; max-width:1240px; padding:clamp(14px, 
   .welcome-play .welcome-key.two { animation:welcome-press .32s .72s both }
   .welcome-play .welcome-word > span:not(.welcome-caret) { animation:welcome-letter 1ms calc(1.10s + var(--letter) * .10s) both }
   .welcome-play .welcome-caret { animation:welcome-type .51s 1s linear both }
-  .welcome-play .welcome-copy h1 { animation:welcome-reveal .65s .18s both }
-  .welcome-play .welcome-copy p { animation:welcome-reveal .65s .32s both }
-  .welcome-play .welcome-copy button { animation:welcome-reveal .55s .48s both }
 }
 @media print { #welcome { display:none!important } }
 </style></head><body class="welcome-mode">
@@ -307,33 +304,37 @@ function calculate(data){let weight=0,count=0,scored=0,totals=[0,0],reasons=[[],
  });
  return {count,scored,pending,items:devices.map((name,d)=>({name,score:weight?Math.round(100*totals[d]/(4*weight)):null,reasons:reasons[d],eligible:reasons[d].length===0}))};
 }
-const screenMotion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const runningReveals = new WeakMap();
 function revealScreen(name) {
-  if (!screenMotion.matches) return;
   const section = $(name);
+  if (!section.animate) return;
   const selectors = {
+    welcome: '.welcome-copy > h1, .welcome-copy > p, .welcome-copy > button',
     intro: '.hero-copy > *',
-    quiz: '.stephead, .qbody > h2, .qbody > p, fieldset, .aside, .nav',
-    results: '#resultsTitle, .resultsTop > *, #results > .detail, #results .resultcard',
+    quiz: '.stephead, .qbody > h2, .qbody > p, .qbody fieldset, .aside, .nav',
+    results: '.resultsTop > *, #results > .detail',
     method: '.method-body > *',
   };
   const targets = section.querySelectorAll(selectors[name] ||
     ':scope > .common-heading > *, :scope > .common-grid > *, :scope > .product-sheets > *, :scope > :not(.common-heading, .common-grid, .product-sheets)');
-  [...targets].slice(0, 12).forEach((element, index) => {
-    if (element.hidden) return;
-    const heading = element.matches('h1, h2');
-    element.animate([
-      {opacity: heading ? 0 : .22, transform: heading ? 'translateY(14px)' : 'translateY(9px)'},
+  const reduced = reducedMotion.matches;
+  runningReveals.get(section)?.forEach(animation => animation.cancel());
+  const animations = [...targets].filter(element => !element.hidden).map((element, index) => {
+    const title = element.matches('h1, h2');
+    return element.animate([
+      {opacity: reduced ? .5 : 0, transform: reduced ? 'none' : 'translateY(' + (title ? 26 : 18) + 'px)'},
       {opacity: 1, transform: 'none'},
     ], {
-      duration: heading ? 400 : 340,
-      delay: Math.min(index, 6) * 42,
-      easing: 'cubic-bezier(.2,.7,.2,1)',
+      duration: reduced ? 220 : 620,
+      delay: Math.min(index, 5) * (reduced ? 45 : 100),
+      easing: 'cubic-bezier(.22,.75,.25,1)',
       fill: 'backwards',
     });
   });
+  runningReveals.set(section, animations);
 }
-function show(name){screen=name;document.body.classList.toggle('welcome-mode',name==='welcome');if(name!=='welcome')$('welcome').classList.remove('welcome-play');['welcome','intro','devices','common','apps','accessories','vision','quiz','results','method'].forEach(id=>$(id).hidden=id!==name);window.scrollTo(0,0);if(name!=='welcome'&&name!=='quiz')revealScreen(name);}
+function show(name){screen=name;document.body.classList.toggle('welcome-mode',name==='welcome');if(name!=='welcome')$('welcome').classList.remove('welcome-play');['welcome','intro','devices','common','apps','accessories','vision','quiz','results','method'].forEach(id=>$(id).hidden=id!==name);window.scrollTo(0,0);if(name!=='quiz')revealScreen(name);}
 function focusTitle(id){$(id).focus({preventScroll:true});}
 function renderQuestion(reveal=true){const q=questions[step],a=answers[step];if(reveal)show('quiz');$('stepText').textContent=`${step+1}/${questions.length} — ${q.theme}`;$('answeredText').textContent=`${answers.filter(x=>x.visited).length} / ${questions.length} étapes validées`;$('progress').value=step;$('returnResults').hidden=!answers.every(x=>x.visited);
  $('questionMount').innerHTML=`<div class="question glass"><div class="qbody"><h2 id="questionTitle" tabindex="-1">${q.title}</h2><p class="muted">${q.explain}</p><fieldset><legend>Un ou plusieurs besoins peuvent être sélectionnés.</legend>${q.options.map((o,j)=>`<div class="option"><label class="choice"><input type="checkbox" data-choice="${j}" ${a.selected.includes(j)?'checked':''}><span><strong>${o.label}</strong><small>${o.desc}</small></span></label>${a.selected.includes(j)?`<label class="hard"><input type="checkbox" data-hard="${j}" ${a.hard.includes(j)?'checked':''}>Exigence indispensable</label>`:''}</div>`).join('')}</fieldset><div class="weight"><label for="weight">Importance de ce thème</label><select id="weight">${[[1,'Utile · ×1'],[2,'Important · ×2'],[3,'Prioritaire · ×3']].map(([v,t])=>`<option value="${v}" ${a.weight===v?'selected':''}>${t}</option>`).join('')}</select></div><label class="precision-label" for="precision">Précision à intégrer au cahier des charges <span class="muted">(facultatif)</span></label><textarea id="precision" maxlength="1500" placeholder="Ex. durée, quantité, logiciel, accessoire ou critère de validation…">${escapeHTML(a.note)}</textarea></div><aside class="aside"><div class="illustration">${icon(q.icon)}</div><span class="scenario-label">En situation</span><h3>${q.scenarioTitle}</h3><p>${q.scenario}</p><div class="scenario-guide"><strong>Pour vous repérer</strong><p>${q.guidance}</p></div></aside></div>`;
@@ -408,6 +409,7 @@ function alignBentoFallback(){
  if(window.innerWidth<=700)return;
  groups[0].forEach((cell,i)=>{const other=groups[1][i];if(!other)return;const height=Math.ceil(Math.max(cell.getBoundingClientRect().height,other.getBoundingClientRect().height));cell.style.minHeight=other.style.minHeight=height+'px';});
 }
+requestAnimationFrame(()=>revealScreen('welcome'));
 window.addEventListener('load',alignBentoFallback);
 window.addEventListener('resize',alignBentoFallback);
 </script></body></html>
