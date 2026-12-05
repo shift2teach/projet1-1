@@ -670,7 +670,6 @@ window.gtranslateSettings={
 <script>
 (() => {
  const selector=document.querySelector('.site-languages');
- const buttons=[...selector.querySelectorAll('[data-language]')];
  const examples={
   '#projectName':['Ex. École des Horizons','E.g. Horizon School','Bijv. Horizonschool'],
   '#projectContext':['Ex. 120 élèves, 1re et 2e secondaire','E.g. 120 students in the first two years of secondary school','Bijv. 120 leerlingen in het eerste en tweede jaar secundair onderwijs'],
@@ -688,7 +687,7 @@ window.gtranslateSettings={
  function updateExamples(){
   const select=selector.querySelector('select');
   const language=select?.value.split('|').pop()||'fr';
-  buttons.forEach(button=>{
+  selector.querySelectorAll('[data-language]').forEach(button=>{
    button.disabled=!select;
    button.setAttribute('aria-pressed',String(button.dataset.language===language));
   });
@@ -697,13 +696,15 @@ window.gtranslateSettings={
    document.querySelectorAll(query).forEach(field=>{field.placeholder=labels[index];});
   });
  }
- buttons.forEach(button=>button.addEventListener('click',()=>{
+ selector.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-language]');
   const select=selector.querySelector('select');
+  if(!button||!select)return;
   const option=[...select.options].find(item=>item.value.split('|').pop()===button.dataset.language);
   if(!option||option.selected)return;
   select.value=option.value;
   select.dispatchEvent(new Event('change',{bubbles:true}));
- }));
+ });
  selector.addEventListener('change',updateExamples);
  new MutationObserver(updateExamples).observe(selector,{childList:true,subtree:true});
  window.addEventListener('pageshow',updateExamples);
