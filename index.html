@@ -212,6 +212,7 @@ footer{flex-wrap:wrap}
 .site-languages:empty{display:none}
 .site-languages select{font:inherit;font-size:.875rem;max-width:100%}
 @media print{.site-languages{display:none!important}}
+#questionMount [hidden],#next [hidden]{display:none!important}
 </style></head><body class="welcome-mode">
 <div class="site-languages notranslate" translate="no" role="group" aria-label="Langue / Language / Taal"></div>
 <!-- Symboles fournis dans Archive.zip, intégrés au HTML pour fonctionner hors connexion. -->
@@ -413,7 +414,7 @@ footer{flex-wrap:wrap}
     </form>
   </div>
 </section>
-<section id="quiz" hidden aria-label="Cahier des charges"><div class="stephead"><span id="stepText"></span><span id="answeredText"></span></div><progress id="progress" max="18" value="0" aria-label="Avancement"></progress><div id="questionMount"></div><div class="nav"><button id="back">Retour</button><div><button id="skip">Aucun besoin à ce stade</button><button id="next" class="primary">Continuer</button><button id="returnResults" hidden>Actualiser la synthèse</button></div></div><p class="note">Les réponses sont enregistrées dans ce navigateur. <button data-reset-project type="button">Réinitialiser</button></p></section>
+<section id="quiz" hidden aria-label="Cahier des charges"><div class="stephead"><span id="stepText"></span><span id="answeredText"><span id="answeredCount">0</span> / 18 <span>étapes validées</span></span></div><progress id="progress" max="18" value="0" aria-label="Avancement"></progress><div id="questionMount"></div><div class="nav"><button id="back">Retour</button><div><button id="skip">Aucun besoin à ce stade</button><button id="next" class="primary"><span id="nextContinue">Continuer</span><span id="nextFinish" hidden>Établir mon cahier des charges</span></button><button id="returnResults" hidden>Actualiser la synthèse</button></div></div><p class="note">Les réponses sont enregistrées dans ce navigateur. <button data-reset-project type="button">Réinitialiser</button></p></section>
 <section id="results" hidden></section>
 <section id="common" hidden><div class="common-heading"><h1 id="commonTitle" tabindex="-1">Un socle commun pour <span class="title-accent">apprendre</span>.</h1><p class="lead">iPad et MacBook Neo partagent de nombreux outils utiles à l’école. Le cahier des charges permet ensuite de choisir la forme de travail la mieux adaptée à vos élèves.</p></div><aside class="accessory-promo glass" aria-labelledby="appsPromoTitle"><div><h2 id="appsPromoTitle">Des apps pour apprendre et créer</h2><p>Écrire, présenter, dessiner, composer ou réaliser un film : explorez les apps Apple et des exemples concrets d’utilisation en classe.</p><button data-guide="apps" class="primary">Découvrir les apps en classe <span aria-hidden="true">→</span></button></div><div class="apps-promo-icons" aria-hidden="true"><img src="https://www.apple.com/v/apps/f/images/overview/apps/tier1/chiclets/pages_chiclet__ch6gvzxvajrm_xlarge.png" alt="" width="72" height="72" referrerpolicy="no-referrer"><img src="https://www.apple.com/v/apps/f/images/overview/apps/tier1/chiclets/keynote_chiclet__e72jki8iaqq2_xlarge.png" alt="" width="72" height="72" referrerpolicy="no-referrer"><img src="https://www.apple.com/v/apps/f/images/overview/apps/tier1/chiclets/garageband_chiclet__d3ng9hjlxdiu_xlarge.png" alt="" width="72" height="72" referrerpolicy="no-referrer"><img src="https://www.apple.com/v/apps/f/images/overview/apps/tier1/chiclets/imovie_chiclet__embecerqsn2a_xlarge.png" alt="" width="72" height="72" referrerpolicy="no-referrer"></div></aside><aside class="accessory-promo glass platforms-promo" aria-labelledby="platformsPromoTitle">
   <div>
@@ -508,7 +509,7 @@ function revealScreen(name) {
     ':scope > .common-heading > *, :scope > .common-grid > *, :scope > .product-sheets > *, :scope > :not(.common-heading, .common-grid, .product-sheets)');
   const reduced = reducedMotion.matches;
   runningReveals.get(section)?.forEach(animation => animation.cancel());
-  const animations = [...targets].filter(element => !element.hidden).map((element, index) => {
+  const animations = [...targets].filter(element => !element.closest("[hidden]")).map((element, index) => {
     const title = element.matches('h1, h2');
     return element.animate([
       {opacity: reduced ? .5 : 0, transform: reduced ? 'none' : 'translateY(' + (title ? 26 : 18) + 'px)'},
@@ -524,11 +525,52 @@ function revealScreen(name) {
 }
 function show(name){screen=name;document.body.classList.toggle('welcome-mode',name==='welcome');if(name!=='welcome')$('welcome').classList.remove('welcome-play');['welcome','intro','devices','common','apps','accessories','vision','quiz','results','method','contact'].forEach(id=>$(id).hidden=id!==name);window.scrollTo(0,0);if(name!=='quiz')revealScreen(name);if(resumableScreens.includes(name)){resumeScreen=name;saveProject();}}
 function focusTitle(id){$(id).focus({preventScroll:true});}
-function renderQuestion(reveal=true){const q=questions[step],a=answers[step];if(reveal)show('quiz');$('stepText').textContent=`${step+1}/${questions.length} — ${q.theme}`;$('answeredText').textContent=`${answers.filter(x=>x.visited).length} / ${questions.length} étapes validées`;$('progress').value=step;$('returnResults').hidden=!answers.every(x=>x.visited);
- $('questionMount').innerHTML=`<div class="question glass"><div class="qbody"><h2 id="questionTitle" tabindex="-1">${q.title}</h2><p class="muted">${q.explain}</p><fieldset><legend>Un ou plusieurs besoins peuvent être sélectionnés.</legend>${q.options.map((o,j)=>`<div class="option"><label class="choice"><input type="checkbox" data-choice="${j}" ${a.selected.includes(j)?'checked':''}><span><strong>${o.label}</strong><small>${o.desc}</small></span></label>${a.selected.includes(j)?`<label class="hard"><input type="checkbox" data-hard="${j}" ${a.hard.includes(j)?'checked':''}>Exigence indispensable</label>`:''}</div>`).join('')}</fieldset><fieldset class="weight"><legend>Importance de ce thème</legend><div class="weight-options">${[[1,'Utile · ×1'],[2,'Important · ×2'],[3,'Prioritaire · ×3']].map(([v,t])=>`<label class="weight-option"><input type="radio" name="weight" value="${v}" ${a.weight===v?'checked':''}><span>${t}</span></label>`).join('')}</div></fieldset><label class="precision-label" for="precision">Précision à intégrer au cahier des charges <span class="muted">(facultatif)</span></label><textarea id="precision" translate="no" maxlength="1500" placeholder="Ex. durée, quantité, logiciel, accessoire ou critère de validation…">${escapeHTML(a.note)}</textarea></div><aside class="aside"><div class="illustration">${icon(q.icon)}</div><span class="scenario-label">En situation</span><h3>${q.scenarioTitle}</h3><p>${q.scenario}</p><div class="scenario-guide"><strong>Pour vous repérer</strong><p>${q.guidance}</p></div></aside></div>`;
- $('next').disabled=!a.selected.length&&!a.note.trim();$('next').textContent=step===questions.length-1?'Établir mon cahier des charges':'Continuer';if(reveal){revealScreen('quiz');focusTitle('questionTitle');}}
-$('questionMount').addEventListener('change',e=>{const t=e.target,a=answers[step];if(t.matches('[data-choice]')){const j=Number(t.dataset.choice);a.selected=t.checked?[...a.selected,j]:a.selected.filter(x=>x!==j);if(!t.checked)a.hard=a.hard.filter(x=>x!==j);renderQuestion(false);document.querySelector(`[data-choice="${j}"]`).focus({preventScroll:true});}else if(t.matches('[data-hard]')){const j=Number(t.dataset.hard);a.hard=t.checked?[...a.hard,j]:a.hard.filter(x=>x!==j);}else if(t.matches('input[name="weight"]'))a.weight=Number(t.value);saveProject();});
-$('questionMount').addEventListener('input',e=>{if(e.target.id==='precision'){answers[step].note=e.target.value;$('next').disabled=!answers[step].selected.length&&!e.target.value.trim();saveProject();}});
+function initializeQuestionPanels(){
+ $('questionMount').innerHTML=questions.map((q,index)=>`<div data-question-panel hidden>${`<div class="question glass"><div class="qbody"><h2 id="questionTitle-${index}" tabindex="-1">${q.title}</h2><p class="muted">${q.explain}</p><fieldset><legend>Un ou plusieurs besoins peuvent être sélectionnés.</legend>${q.options.map((o,j)=>`<div class="option"><label class="choice"><input type="checkbox" data-choice="${j}"><span><strong>${o.label}</strong><small>${o.desc}</small></span></label><label class="hard" hidden><input type="checkbox" data-hard="${j}">Exigence indispensable</label></div>`).join('')}</fieldset><fieldset class="weight"><legend>Importance de ce thème</legend><div class="weight-options">${[[1,'Utile · ×1'],[2,'Important · ×2'],[3,'Prioritaire · ×3']].map(([v,t])=>`<label class="weight-option"><input type="radio" name="weight-${index}" data-weight value="${v}"><span>${t}</span></label>`).join('')}</div></fieldset><label class="precision-label" for="precision-${index}">Précision à intégrer au cahier des charges <span class="muted">(facultatif)</span></label><textarea id="precision-${index}" data-precision translate="no" maxlength="1500" placeholder="Ex. durée, quantité, logiciel, accessoire ou critère de validation…"></textarea></div><aside class="aside"><div class="illustration">${icon(q.icon)}</div><span class="scenario-label">En situation</span><h3>${q.scenarioTitle}</h3><p>${q.scenario}</p><div class="scenario-guide"><strong>Pour vous repérer</strong><p>${q.guidance}</p></div></aside></div>`}</div>`).join('');
+ $('stepText').innerHTML=questions.map((q,index)=>`<span hidden>${index+1}/${questions.length} — ${q.theme}</span>`).join('');
+}
+function renderQuestion(reveal=true){
+ const a=answers[step];
+ const panels=$('questionMount').children;
+ Array.from(panels).forEach((panel,index)=>{panel.hidden=index!==step;});
+ Array.from($('stepText').children).forEach((label,index)=>{label.hidden=index!==step;});
+ const panel=panels[step];
+ panel.querySelectorAll('[data-choice]').forEach(input=>{input.checked=a.selected.includes(Number(input.dataset.choice));});
+ panel.querySelectorAll('[data-hard]').forEach(input=>{
+  const index=Number(input.dataset.hard);
+  input.checked=a.hard.includes(index);
+  input.closest('label').hidden=!a.selected.includes(index);
+ });
+ panel.querySelectorAll('[data-weight]').forEach(input=>{input.checked=Number(input.value)===a.weight;});
+ panel.querySelector('[data-precision]').value=a.note;
+ $('answeredCount').textContent=answers.filter(x=>x.visited).length;
+ $('progress').value=step;
+ $('returnResults').hidden=!answers.every(x=>x.visited);
+ $('next').disabled=!a.selected.length&&!a.note.trim();
+ $('nextContinue').hidden=step===questions.length-1;
+ $('nextFinish').hidden=step!==questions.length-1;
+ if(reveal){show('quiz');revealScreen('quiz');focusTitle('questionTitle-'+step);}
+}
+$('questionMount').addEventListener('change',e=>{
+ const t=e.target,a=answers[step];
+ if(t.matches('[data-choice]')){
+  const j=Number(t.dataset.choice);
+  a.selected=t.checked?[...a.selected,j]:a.selected.filter(x=>x!==j);
+  if(!t.checked)a.hard=a.hard.filter(x=>x!==j);
+  renderQuestion(false);
+ }else if(t.matches('[data-hard]')){
+  const j=Number(t.dataset.hard);
+  a.hard=t.checked?[...a.hard,j]:a.hard.filter(x=>x!==j);
+ }else if(t.matches('[data-weight]'))a.weight=Number(t.value);
+ saveProject();
+});
+$('questionMount').addEventListener('input',e=>{
+ if(e.target.matches('[data-precision]')){
+  answers[step].note=e.target.value;
+  $('next').disabled=!answers[step].selected.length&&!e.target.value.trim();
+  saveProject();
+ }
+});
 function advance(skip=false){if(skip){answers[step].selected=[];answers[step].hard=[];answers[step].note='';}answers[step].visited=true;if(step<questions.length-1){step++;renderQuestion();}else renderResults();}
 $('start').onclick=()=>renderQuestion();$('next').onclick=()=>advance();$('skip').onclick=()=>advance(true);$('back').onclick=()=>{if(step){step--;renderQuestion();}else show('intro');};$('returnResults').onclick=renderResults;
 /* 3. La synthèse des besoins vient avant le choix du matériel. Les précisions
@@ -602,6 +644,7 @@ projectFields.forEach(id=>$(id).addEventListener('input',saveProject));
 document.querySelectorAll('[data-reset-project]').forEach(button=>button.onclick=()=>{
  if(window.confirm('Effacer les réponses et les informations de ce projet ?'))resetProject();
 });
+initializeQuestionPanels();
 if(!restoreProject())requestAnimationFrame(()=>revealScreen('welcome'));
 window.addEventListener('load',alignBentoFallback);
 window.addEventListener('resize',alignBentoFallback);
