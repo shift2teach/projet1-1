@@ -657,5 +657,34 @@ window.gtranslateSettings={
  wrapper_selector:".site-languages"
 };
 </script>
+<script>
+(() => {
+ const selector=document.querySelector('.site-languages');
+ const examples={
+  '#projectName':['Ex. École des Horizons','E.g. Horizon School','Bijv. Horizonschool'],
+  '#projectContext':['Ex. 120 élèves, 1re et 2e secondaire','E.g. 120 students in the first two years of secondary school','Bijv. 120 leerlingen in het eerste en tweede jaar secundair onderwijs'],
+  '#projectVision':[
+   'Nous souhaitons que chaque élève puisse…\nLes équipes favoriseront…\nNous observerons les progrès à travers…',
+   'We want every student to be able to…\nStaff will encourage…\nWe will track progress through…',
+   'We willen dat elke leerling…\nDe teams zullen … stimuleren.\nWe volgen de vooruitgang aan de hand van…'
+  ],
+  '[data-precision]':[
+   'Ex. durée, quantité, logiciel, accessoire ou critère de validation…',
+   'E.g. duration, quantity, software, accessory or acceptance criterion…',
+   'Bijv. duur, aantal, software, accessoire of acceptatiecriterium…'
+  ]
+ };
+ function updateExamples(){
+  const language=selector.querySelector('select')?.value.split('|').pop();
+  const index={en:1,nl:2}[language]??0;
+  Object.entries(examples).forEach(([query,labels])=>{
+   document.querySelectorAll(query).forEach(field=>{field.placeholder=labels[index];});
+  });
+ }
+ selector.addEventListener('change',updateExamples);
+ new MutationObserver(updateExamples).observe(selector,{childList:true,subtree:true});
+ window.addEventListener('pageshow',updateExamples);
+})();
+</script>
 <script defer src="https://cdn.gtranslate.net/widgets/latest/dropdown.js"></script>
 </body></html>
