@@ -203,6 +203,11 @@ footer{flex-wrap:wrap}
 .weight-option:hover span{border-color:#005ab5}
 .weight-option input:checked + span{background:#005ab5;border-color:#005ab5;color:#fff}
 .weight-option input:focus-visible + span{outline:2px solid #005ab5;outline-offset:3px}
+/* Agrandir les pictogrammes du questionnaire sur les grands écrans. */
+@media (min-width: 900px) {
+  #quiz .aside .illustration { height: clamp(150px, 16vw, 220px); }
+  #quiz .aside .illustration svg { width: clamp(110px, 12vw, 170px); height: clamp(110px, 12vw, 170px); }
+}
 </style></head><body class="welcome-mode">
 <!-- Symboles fournis dans Archive.zip, intégrés au HTML pour fonctionner hors connexion. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden;pointer-events:none"><defs><symbol id="provided-symbol-0" viewBox="0 0 443.848 344.678"><g>
