@@ -210,11 +210,21 @@ footer{flex-wrap:wrap}
 }
 .site-languages{display:flex;justify-content:flex-end;max-width:1320px;margin:12px auto 0;padding-inline:clamp(16px,4vw,36px)}
 .site-languages:empty{display:none}
-.site-languages select{font:inherit;font-size:.875rem;max-width:100%}
+.site-languages select{display:none!important}
+.language-buttons{display:flex;gap:6px}
+.language-buttons button{padding:7px 12px;min-width:42px;font-size:13px;font-weight:650}
+.language-buttons button[aria-pressed="true"]{background:#005ab5;border-color:#005ab5;color:#fff}
+.language-buttons button:focus-visible{outline:2px solid #005ab5;outline-offset:3px}
 @media print{.site-languages{display:none!important}}
 #questionMount [hidden],#next [hidden]{display:none!important}
 </style></head><body class="welcome-mode">
-<div class="site-languages notranslate" translate="no" role="group" aria-label="Langue / Language / Taal"></div>
+<div class="site-languages notranslate" translate="no" role="group" aria-label="Langue / Language / Taal">
+  <div class="language-buttons">
+    <button type="button" data-language="fr" aria-label="Français" aria-pressed="true" disabled>FR</button>
+    <button type="button" data-language="en" aria-label="English" aria-pressed="false" disabled>EN</button>
+    <button type="button" data-language="nl" aria-label="Nederlands" aria-pressed="false" disabled>NL</button>
+  </div>
+</div>
 <!-- Symboles fournis dans Archive.zip, intégrés au HTML pour fonctionner hors connexion. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden;pointer-events:none"><defs><symbol id="provided-symbol-0" viewBox="0 0 443.848 344.678"><g>
   <rect height="344.678" opacity="0" width="443.848" x="0" y="0" />
@@ -660,6 +670,7 @@ window.gtranslateSettings={
 <script>
 (() => {
  const selector=document.querySelector('.site-languages');
+ const buttons=[...selector.querySelectorAll('[data-language]')];
  const examples={
   '#projectName':['Ex. École des Horizons','E.g. Horizon School','Bijv. Horizonschool'],
   '#projectContext':['Ex. 120 élèves, 1re et 2e secondaire','E.g. 120 students in the first two years of secondary school','Bijv. 120 leerlingen in het eerste en tweede jaar secundair onderwijs'],
@@ -675,12 +686,24 @@ window.gtranslateSettings={
   ]
  };
  function updateExamples(){
-  const language=selector.querySelector('select')?.value.split('|').pop();
+  const select=selector.querySelector('select');
+  const language=select?.value.split('|').pop()||'fr';
+  buttons.forEach(button=>{
+   button.disabled=!select;
+   button.setAttribute('aria-pressed',String(button.dataset.language===language));
+  });
   const index={en:1,nl:2}[language]??0;
   Object.entries(examples).forEach(([query,labels])=>{
    document.querySelectorAll(query).forEach(field=>{field.placeholder=labels[index];});
   });
  }
+ buttons.forEach(button=>button.addEventListener('click',()=>{
+  const select=selector.querySelector('select');
+  const option=[...select.options].find(item=>item.value.split('|').pop()===button.dataset.language);
+  if(!option||option.selected)return;
+  select.value=option.value;
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+ }));
  selector.addEventListener('change',updateExamples);
  new MutationObserver(updateExamples).observe(selector,{childList:true,subtree:true});
  window.addEventListener('pageshow',updateExamples);
